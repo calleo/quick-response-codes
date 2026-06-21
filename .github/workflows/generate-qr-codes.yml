@@ -1,0 +1,42 @@
+name: Generate QR codes
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "specs.json"
+      - "src/**"
+      - "pyproject.toml"
+      - ".github/workflows/generate-qr-codes.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Run tests
+        run: uv run pytest -q
+
+      - name: Generate QR codes from specs
+        run: uv run qrgen batch specs.json
+
+      - name: Commit generated QR codes
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add qr-codes
+          if git diff --staged --quiet; then
+            echo "No QR-code changes to commit."
+          else
+            git commit -m "chore: regenerate QR codes from specs [skip ci]"
+            git push
+          fi
